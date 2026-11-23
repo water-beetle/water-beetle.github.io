@@ -3,8 +3,8 @@ export type SceneId =
   | 'home'
   | 'meteor'
   | 'bench'
-  | 'computer'
-  | 'drone';
+  | 'lander'
+  | 'cockpit';
 export type SceneSelection = { scene: SceneId; shot: string };
 export const sceneIds: SceneId[];
 export const shotIds: Record<SceneId, string[]>;

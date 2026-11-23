@@ -1,149 +1,93 @@
-import { sceneFromHash } from '../lib/world-navigation.mjs';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { join, resolve } from 'node:path';
+import { sceneFromHash } from '../lib/world-navigation.mjs';
+
 const root = resolve('dist/client');
+const origin = 'https://water-beetle.github.io';
+const sitemap = readFileSync(join(root, 'sitemap.xml'), 'utf8');
+const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => {
+  const parsed = new URL(url);
+  assert.equal(parsed.origin, origin);
+  return parsed.pathname;
+});
+assert.equal(new Set(routes).size, routes.length);
+assert.ok(routes.includes('/') && routes.includes('/features/'));
+
+const details = readdirSync(join(root, 'features'), { withFileTypes: true })
+  .filter(
+    (entry) =>
+      entry.isDirectory() &&
+      existsSync(join(root, 'features', entry.name, 'index.html')),
+  )
+  .map((entry) => `/features/${entry.name}/`)
+  .sort();
+assert.deepEqual(
+  routes.filter((route) => /^\/features\/[^/]+\/$/.test(route)).sort(),
+  details,
+);
+
+for (const retired of ['updates', 'drafts', 'devlog', 'optimization']) {
+  assert.ok(
+    !existsSync(join(root, retired)) &&
+      !existsSync(join(root, retired + '.html')),
+    'Retired route: ' + retired,
+  );
+}
+assert.ok(existsSync(join(root, '.nojekyll')));
+assert.ok(existsSync(join(root, '404.html')));
+
 const home = readFileSync(join(root, 'index.html'), 'utf8');
-const entries = JSON.parse(
-  readFileSync('content/published/index.json', 'utf8'),
-);
-const slugs = [
-  'planets',
-  'movement',
-  'spaceship',
-  'meteors',
-  'factory',
-  'research',
-  'home',
-  'interfaces',
-];
-const chapterIds = ['home', 'meteor', 'mining', 'bench', 'research', 'drone'];
-const manifest = JSON.parse(
-  readFileSync(join(root, '.vite/manifest.json'), 'utf8'),
-);
-assert.ok(
-  !Object.keys(manifest).some((key) => key.includes('planet-scene')),
-  'No decorative 3D runtime',
-);
-const pages = new Map([
-  ['/', home],
-  ['/updates/', readFileSync(join(root, 'updates/index.html'), 'utf8')],
-  ...entries.map((p) => [
-    `/updates/${p.slug}/`,
-    readFileSync(join(root, 'updates', p.slug, 'index.html'), 'utf8'),
-  ]),
-  ...slugs.map((s) => [
-    `/features/${s}/`,
-    readFileSync(join(root, 'features', s, 'index.html'), 'utf8'),
-  ]),
-]);
 for (const marker of [
   'ORBITAL FALL',
   'data-world-scene="clearing"',
-  '/media/world/clearing.webp',
-  '작은 집',
-  '떨어진 운석',
-  '나의 첫 제작대',
-  '03 건설 중',
-  '04 완성',
-  '5초',
-])
-  assert.ok(home.includes(marker), 'Scene homepage: ' + marker);
-assert.ok(
-  !home.includes('class="latest-log"') &&
-    !home.includes('class="feature-list"') &&
-    !home.includes('class="story-track"'),
-  'No main-page board or scroll slideshow',
-);
-assert.ok(
-  home.includes('<noscript>') && home.includes('ground-preview.webp'),
-  'No-JS actual process images',
-);
-assert.ok(
-  existsSync(join(root, '.nojekyll')) && existsSync(join(root, '404.html')),
-);
-for (const retired of ['drafts', 'devlog', 'optimization'])
-  assert.ok(
-    !existsSync(join(root, retired)),
-    'No private/retired route ' + retired,
-  );
-for (const [path, html] of pages) {
-  if (path !== '/') {
-    assert.match(html, /class="experience is-reading"/);
-    assert.match(html, /<section class="reader-panel/);
-    assert.match(html, /<aside[^>]*inert=""/);
-  }
+  '운철과 구리질 원석',
+  '부품을 달고 사다리를 오른다',
+  '직접 만든 착륙선으로 이륙한다',
+  '<noscript>',
+  '/media/play/frame.webp',
+  '/media/play/cockpit.webp',
+]) {
+  assert.ok(home.includes(marker), 'Missing game introduction: ' + marker);
+}
+
+const retiredContent =
+  /\/updates\/|개발 기록|구현한 내용|확인한 범위|남은 작업|WHAT WE VERIFIED|DEVELOPMENT RECORD/i;
+for (const route of routes) {
+  const html = readFileSync(join(root, route, 'index.html'), 'utf8');
+  assert.doesNotMatch(html, retiredContent, route);
   assert.match(html, /lang="ko"/);
   assert.equal(
     [...html.matchAll(/<h1(?:\s|>)/g)].length,
     1,
-    'One heading: ' + path,
+    'One heading: ' + route,
   );
   assert.equal([...html.matchAll(/src="\/site-analytics\.js"/g)].length, 1);
-  assert.ok(
-    !/[A-Z]:[\\/](Users|UnrealProjects)/i.test(html),
-    'No private paths: ' + path,
-  );
-  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(new Set(ids).size, ids.length, 'Unique anchors: ' + path);
+  const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
+  assert.equal(new Set(ids).size, ids.length, 'Unique anchors: ' + route);
   for (const [, raw] of html.matchAll(/(?:src|href)="((?:\/|#)[^"]*)"/g)) {
-    const url = new URL(
-      raw.replaceAll('&amp;', '&'),
-      'https://water-beetle.github.io' + path,
-    );
+    const url = new URL(raw.replaceAll('&amp;', '&'), origin + route);
     let file = decodeURIComponent(url.pathname);
     if (file.endsWith('/')) file += 'index.html';
     assert.ok(
       existsSync(join(root, file)),
-      'Missing link: ' + path + ' -> ' + file,
+      'Missing link: ' + route + ' -> ' + file,
     );
-    if (
-      url.hash &&
-      (url.hash.startsWith('#scene=') || url.hash.startsWith('#step-'))
-    )
-      assert.ok(sceneFromHash(url.hash), 'Valid scene address: ' + url.hash);
-    if (
-      url.hash &&
-      url.pathname === path &&
-      !url.hash.startsWith('#scene=') &&
-      !url.hash.startsWith('#step-')
-    )
+    if (url.hash.startsWith('#scene=')) {
+      assert.ok(sceneFromHash(url.hash), 'Invalid scene address: ' + url.hash);
+    } else if (url.hash && url.pathname === route) {
       assert.ok(
         ids.includes(decodeURIComponent(url.hash.slice(1))),
         'Missing anchor: ' + url.hash,
       );
+    }
   }
-  if (path.startsWith('/updates/') && path !== '/updates/') {
-    assert.match(html, /data-article-type="devlog"/);
-    assert.match(html, /comments-devlog-/);
-  }
-  if (path.startsWith('/features/')) {
+  if (details.includes(route)) {
     assert.match(html, /data-article-type="feature"/);
-    assert.match(html, /현재 범위와 남은 작업/);
+    assert.match(html, /data-gallery-item="true"/);
+    assert.match(html, /comments-feature-/);
   }
 }
-const media = JSON.parse(readFileSync('lib/journal-media.json', 'utf8'));
-for (const item of Object.values(media))
-  for (const key of ['src', 'thumbnail'])
-    assert.ok(existsSync(join(root, item[key])), 'Missing image ' + item[key]);
-const source = JSON.parse(readFileSync('content/published/index.json', 'utf8'));
-for (const entry of source) {
-  assert.ok(entry.status === 'published');
-  assert.ok(!entry.chapterId || chapterIds.includes(entry.chapterId));
-  assert.deepEqual(
-    entry,
-    JSON.parse(
-      readFileSync('content/published/' + entry.slug + '.json', 'utf8'),
-    ),
-    'Index matches article ' + entry.slug,
-  );
-}
-assert.equal(
-  readdirSync('content/published').filter(
-    (f) => f.endsWith('.json') && f !== 'index.json',
-  ).length,
-  entries.length,
-);
 console.log(
-  `Verified ${pages.size} pages, six explorable places, real construction frames, ${Object.keys(media).length} image pairs, legacy URLs, analytics, comments and private-draft exclusion.`,
+  `Verified ${routes.length} game pages, navigation, media, analytics and removal of the journal.`,
 );

@@ -9,17 +9,17 @@ import {
 import './globals.css';
 import './explorer.css';
 const description =
-  '작은 행성에서 운석 하나로 시작하는 이야기. 곡괭이, 첫 제작대와 채굴 드론까지 — ORBITAL FALL의 실제 플레이 과정과 개발 기록.';
+  '작은 행성에 떨어진 운석을 캐고, 집 옆 차고에서 첫 착륙선을 조립해 날리는 우주선 제작 게임.';
 export const metadata: Metadata = {
   metadataBase: new URL(siteOrigin),
   title: {
-    default: 'ORBITAL FALL — 작은 행성에서 시작하는 이야기',
+    default: 'ORBITAL FALL — 운석으로 만드는 나의 첫 우주선',
     template: '%s | ORBITAL FALL',
   },
   description,
   icons: { icon: '/favicon.svg' },
   openGraph: {
-    title: 'ORBITAL FALL — 작은 행성에서 시작하는 이야기',
+    title: 'ORBITAL FALL — 운석으로 만드는 나의 첫 우주선',
     description,
     locale: 'ko_KR',
     type: 'website',

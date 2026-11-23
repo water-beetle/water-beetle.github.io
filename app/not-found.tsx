@@ -1,12 +1,14 @@
-import { SiteShell, BackHome } from '@/components/site-chrome';
+import { SiteShell } from '@/components/site-chrome';
+import { StoryLink } from '@/components/story-context';
+
 export default function NotFound() {
   return (
     <SiteShell>
       <div className="not-found">
-        <p className="overline">RECORD NOT FOUND / 404</p>
-        <h1>아직 없는 장면입니다.</h1>
-        <p>주소를 확인하거나 첫 플레이 과정으로 돌아가세요.</p>
-        <BackHome />
+        <h1>이 페이지를 찾을 수 없습니다.</h1>
+        <StoryLink className="solid-link" href="/features/">
+          게임 내용 보기
+        </StoryLink>
       </div>
     </SiteShell>
   );

@@ -1,9 +1,8 @@
 'use client';
 import { useState } from 'react';
 import { Grid } from '@astryxdesign/core/Grid';
-import { VStack, HStack } from '@astryxdesign/core/Layout';
+import { VStack } from '@astryxdesign/core/Layout';
 import { Text } from '@astryxdesign/core/Text';
-import { Badge } from '@astryxdesign/core/Badge';
 import { ClickableCard } from '@astryxdesign/core/ClickableCard';
 import { AspectRatio } from '@astryxdesign/core/AspectRatio';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
@@ -43,10 +42,6 @@ export function Gallery({
               </AspectRatio>
             </ClickableCard>
             <VStack as="figcaption" gap={2}>
-              <HStack gap={2} vAlign="center">
-                <Badge label={String(index + 1).padStart(2, '0')} />
-                <Text type="label">{item.alt}</Text>
-              </HStack>
               <Text as="p" type="supporting" color="secondary">
                 {item.caption}
               </Text>

@@ -14,9 +14,6 @@
     "build:pages": "node scripts/build-pages.mjs",
     "check:pages": "node scripts/check-pages.mjs",
     "test:analytics": "node --test scripts/site-analytics.test.mjs",
-    "devlog:draft": "node scripts/draft-devlog.mjs",
-    "devlog:publish": "node scripts/publish-devlog.mjs",
-    "test:devlog": "node --test scripts/devlog-workflow.test.mjs",
     "preview:pages": "node scripts/preview-pages.mjs",
     "test:story": "node --test scripts/story-navigation.test.mjs scripts/world-navigation.test.mjs"
   },

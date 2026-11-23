@@ -2,53 +2,57 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   isReturnPoint,
-  recordOrigin,
+  featureOrigin,
   resumePoint,
 } from '../lib/story-navigation.mjs';
-test('a direct record has no invented return origin', () => {
-  assert.equal(recordOrigin({}, '/updates/first-workbench/'), null);
-  assert.equal(recordOrigin({}, '/features/home/'), null);
+
+test('a direct feature has no invented return origin', () => {
+  assert.equal(featureOrigin({}, '/features/home/'), null);
+  assert.equal(featureOrigin({}, '/features/'), null);
 });
-test('full-document navigation preserves a scene and archive return independently', () => {
+
+test('full-document navigation preserves the scene and feature list independently', () => {
   const home = {
     path: '/',
-    y: 2310,
-    focusHref: '/updates/first-workbench/',
-    focusLabel: '이 장면의 개발 기록',
+    y: 0,
+    focusHref: '/features/factory/',
     scopeId: 'scene-viewer',
   };
-  const archive = {
-    path: '/updates',
+  const index = {
+    path: '/features/',
     y: 140,
-    focusHref: '/updates/first-mining-drone/',
+    focusHref: '/features/spaceship/',
   };
   const data = {
     homePoint: home,
-    origins: {
-      '/updates/first-workbench': home,
-      '/updates/first-mining-drone': archive,
-    },
+    origins: { '/features/factory': home, '/features/spaceship': index },
   };
-  assert.deepEqual(recordOrigin(data, '/updates/first-workbench/'), home);
-  assert.deepEqual(recordOrigin(data, '/updates/first-mining-drone/'), archive);
-  assert.deepEqual(recordOrigin(data, '/updates/'), home);
+  assert.deepEqual(featureOrigin(data, '/features/factory/'), home);
+  assert.deepEqual(featureOrigin(data, '/features/spaceship/'), index);
+  assert.deepEqual(featureOrigin(data, '/features/'), home);
+  assert.equal(featureOrigin(data, '/updates/'), null);
 });
-test('scroll resumes only on its destination and explicit chapter links take priority', () => {
-  const point = { path: '/', y: 2310 };
+
+test('scroll resumes only on its destination and explicit scenes take priority', () => {
+  const point = { path: '/', y: 0 };
   const data = { resume: point };
   assert.deepEqual(resumePoint(data, '/', ''), point);
-  assert.equal(resumePoint(data, '/updates/', ''), null);
-  assert.equal(resumePoint(data, '/', '#step-home'), null);
+  assert.equal(resumePoint(data, '/features/', ''), null);
+  assert.equal(resumePoint(data, '/', '#scene=home&shot=entry'), null);
 });
-test('invalid, external and looping return destinations are rejected', () => {
+
+test('retired, external and looping return destinations are rejected', () => {
   for (const path of [
     'https://example.com',
     '//example.com',
-    '/updates/first-workbench/',
+    '/updates/',
+    '/features/home/',
     '../',
-  ])
+  ]) {
     assert.equal(isReturnPoint({ path, y: 4 }), false);
-  for (const y of [-1, Infinity, NaN, '200', 10000001])
+  }
+  for (const y of [-1, Infinity, NaN, '200', 10000001]) {
     assert.equal(isReturnPoint({ path: '/', y }), false);
-  assert.equal(isReturnPoint({ path: '/updates/', y: 0 }), true);
+  }
+  assert.equal(isReturnPoint({ path: '/features/', y: 0 }), true);
 });

@@ -5,31 +5,38 @@ import vm from 'node:vm';
 import ts from 'typescript';
 import {
   sceneFromHash,
+  sceneIds,
+  shotIds,
   sceneHref,
   validScene,
   coverPoint,
 } from '../lib/world-navigation.mjs';
 
 test('shared scene addresses and old chapter links resolve to real selections', () => {
-  const selection = { scene: 'bench', shot: 'building' };
+  const selection = { scene: 'bench', shot: 'frame' };
   assert.deepEqual(sceneFromHash(sceneHref(selection).slice(1)), selection);
   assert.deepEqual(sceneFromHash('#step-mining'), {
     scene: 'meteor',
     shot: 'mining',
   });
   assert.deepEqual(sceneFromHash('#step-research'), {
-    scene: 'computer',
-    shot: 'desk',
+    scene: 'home',
+    shot: 'entry',
   });
   assert.deepEqual(sceneFromHash('#features'), {
-    scene: 'computer',
-    shot: 'desk',
+    scene: 'clearing',
+    shot: 'arrival',
+  });
+  assert.deepEqual(sceneFromHash('#scene=bench&shot=building'), selection);
+  assert.deepEqual(sceneFromHash('#scene=drone&shot=inventory'), {
+    scene: 'bench',
+    shot: 'workbench',
   });
   for (const hash of [
     '#scene=__proto__',
     '#scene=home&shot=missing',
     '#scene=../updates',
-    '#scene=drone&shot=menu',
+    '#scene=lander&shot=menu',
     '#step-missing',
   ])
     assert.equal(sceneFromHash(hash), null);
@@ -59,10 +66,11 @@ test('target projection follows the real photo through wide and portrait cover c
   assert.ok(Math.abs(portrait.x - 195) < 0.00001);
   assert.equal(portrait.y, 422);
 });
-function loadWorld() {
+const loaded = new Map();
+function loadModule(name) {
+  if (loaded.has(name)) return loaded.get(name);
   const exports = {};
-  const media = JSON.parse(readFileSync('lib/journal-media.json', 'utf8'));
-  const js = ts.transpileModule(readFileSync('lib/world.ts', 'utf8'), {
+  const js = ts.transpileModule(readFileSync('lib/' + name + '.ts', 'utf8'), {
     compilerOptions: {
       module: ts.ModuleKind.CommonJS,
       target: ts.ScriptTarget.ES2020,
@@ -70,28 +78,31 @@ function loadWorld() {
   }).outputText;
   vm.runInNewContext(js, {
     exports,
-    require: (name) => {
-      assert.equal(name, './devlogs');
-      return { media };
-    },
+    require: (path) => loadModule(path.slice(2)),
   });
+  loaded.set(name, exports);
   return exports;
 }
-test('every place and process links to real photos and an exported record', () => {
-  const { worldScenes } = loadWorld();
-  const routes = [
-    '/updates/',
-    ...JSON.parse(readFileSync('content/published/index.json', 'utf8')).map(
-      (d) => '/updates/' + d.slug + '/',
-    ),
-  ];
+
+const { worldScenes } = loadModule('world');
+const { features, featureHref } = loadModule('features');
+
+test('all scenes and features use routable scene states and actual image files', () => {
+  const routes = features.map((feature) => featureHref(feature.slug));
+  assert.deepEqual(
+    Array.from(worldScenes, (scene) => scene.id),
+    sceneIds,
+  );
   const ids = new Set();
   for (const scene of worldScenes) {
+    assert.deepEqual(
+      Array.from(scene.shots, (shot) => shot.id),
+      shotIds[scene.id],
+    );
     assert.ok(validScene(scene.parent));
-    assert.ok(routes.includes(scene.record));
+    assert.ok(routes.includes(scene.feature));
     if (scene.next) assert.ok(validScene(scene.next.to));
     for (const shot of scene.shots) {
-      assert.ok(validScene({ scene: scene.id, shot: shot.id }));
       assert.ok(existsSync('public' + shot.photo.src), shot.photo.src);
       if (shot.photo.portrait)
         assert.ok(existsSync('public' + shot.photo.portrait));
@@ -101,15 +112,21 @@ test('every place and process links to real photos and an exported record', () =
         assert.ok(
           target.x > 0 && target.x < 100 && target.y > 0 && target.y < 100,
         );
-        if (target.to) assert.ok(validScene(target.to));
-        else assert.ok(routes.includes(target.href));
+        assert.ok(validScene(target.to));
+      }
+    }
+  }
+  for (const feature of features) {
+    assert.ok(validScene(feature.scene));
+    for (const photo of feature.media) {
+      for (const href of [photo.src, photo.thumbnail]) {
+        assert.ok(existsSync('public' + href), href);
       }
     }
   }
 });
 test('the actual start screen reaches every place without unlocking or a simulated inventory', () => {
-  const { worldScenes } = loadWorld(),
-    visited = new Set(),
+  const visited = new Set(),
     queue = ['clearing'];
   while (queue.length) {
     const id = queue.shift();
@@ -125,7 +142,6 @@ test('the actual start screen reaches every place without unlocking or a simulat
 
 test('all scene targets remain inside the photographed frame on supported screen shapes', async () => {
   const { default: sharp } = await import('sharp');
-  const { worldScenes } = loadWorld();
   for (const viewport of [
     { width: 375, height: 667 },
     { width: 390, height: 844 },

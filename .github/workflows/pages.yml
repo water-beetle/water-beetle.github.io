@@ -1,4 +1,4 @@
-name: Deploy ORBITAL FALL development journal
+name: Deploy ORBITAL FALL game site
 
 on:
   push:
@@ -32,8 +32,6 @@ jobs:
         run: npx tsc --noEmit
       - name: Verify analytics behavior
         run: npm run test:analytics
-      - name: Verify draft workflow
-        run: npm run test:devlog
       - name: Verify static story navigation
         run: npm run test:story
       - name: Build static blog

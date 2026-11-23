@@ -1,61 +1,49 @@
 'use client';
+
 import { useEffect, type ReactNode } from 'react';
-import { ArrowLeft, ArrowUpRight, X } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { StoryLink, useStory } from './story-context';
-import { devlogs } from '@/lib/devlogs';
-import { featureChapters } from '@/lib/story';
+import { arrival } from '@/lib/world';
+import { sceneHref, type SceneSelection } from '@/lib/world-navigation.mjs';
+
 export function SiteHeader() {
   const path = usePathname() || '/';
   return (
     <header className="site-header">
       <StoryLink
-        href="/#scene=clearing&shot=arrival"
+        href={sceneHref(arrival)}
         className="brand"
         aria-label="ORBITAL FALL 첫 장면"
       >
         <span className="brand-symbol" aria-hidden="true" />
         <span>
           ORBITAL<span className="brand-light">FALL</span>
-          <small>A GAME IN THE MAKING</small>
         </span>
       </StoryLink>
       <nav aria-label="주 메뉴">
         <StoryLink
-          href="/#scene=clearing&shot=arrival"
+          href={sceneHref(arrival)}
           aria-current={path === '/' ? 'page' : undefined}
         >
-          작은 세계로
+          장면 탐색
         </StoryLink>
         <StoryLink
-          href="/updates/"
-          aria-current={path.startsWith('/updates') ? 'page' : undefined}
+          href="/features/"
+          aria-current={path.startsWith('/features') ? 'page' : undefined}
         >
-          개발 기록{' '}
-          <span className="nav-count">
-            {String(devlogs.length).padStart(2, '0')}
-          </span>
+          게임 내용
         </StoryLink>
       </nav>
-      <span className="header-status">
-        <i />
-        개발 중인 게임
-      </span>
     </header>
   );
 }
-export function SiteFooter() {
+
+function SiteFooter() {
   return (
     <footer className="site-footer">
       <span>© {new Date().getFullYear()} water-beetle · ORBITAL FALL</span>
       <div>
-        <a
-          href="https://github.com/water-beetle"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub ↗
-        </a>
         <a href="#top">맨 위로 ↑</a>
       </div>
       <details>
@@ -69,37 +57,37 @@ export function SiteFooter() {
     </footer>
   );
 }
-export function SiteShell({ children }: { children: ReactNode }) {
-  const path = usePathname() || '/';
-  const story = useStory();
-  const chapter =
-    devlogs.find((p) => path.includes('/updates/' + p.slug))?.chapterId ||
-    featureChapters[path.split('/')[2]] ||
-    (/^\/updates\/?$/.test(path) ? 'research' : undefined);
-  const archive = /^\/updates\/?$/.test(path);
+
+export function SiteShell({
+  children,
+  scene = arrival,
+}: {
+  children: ReactNode;
+  scene?: SceneSelection;
+}) {
+  const { returnPoint, leaveFeature } = useStory();
   useEffect(() => {
-    if (path === '/') return;
-    const escape = (e: KeyboardEvent) => {
+    const escape = (event: KeyboardEvent) => {
       if (
-        e.key === 'Escape' &&
-        !e.defaultPrevented &&
-        !document.querySelector('[role="dialog"][aria-modal="true"]')
-      )
-        story.closeRecord(chapter);
+        event.key === 'Escape' &&
+        !event.defaultPrevented &&
+        !document.querySelector(
+          'dialog[open], [role="dialog"][aria-modal="true"]',
+        )
+      ) {
+        leaveFeature(scene);
+      }
     };
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
-  }, [path, story.returnPoint, chapter]);
-  if (path === '/') return <>{children}</>;
+  }, [leaveFeature, scene]);
+
   return (
-    <section
-      className={archive ? 'reader-panel archive-panel' : 'reader-panel'}
-      aria-label={archive ? '개발 기록실' : '개발 기록 읽기'}
-    >
+    <section className="reader-panel" aria-label="게임 소개">
       <div className="reader-bar">
         <a
           className="reader-return"
-          href={'/#step-' + (chapter || story.chapter)}
+          href={returnPoint?.path || sceneHref(scene)}
           onClick={(event) => {
             if (
               event.button === 0 &&
@@ -109,45 +97,20 @@ export function SiteShell({ children }: { children: ReactNode }) {
               !event.altKey
             ) {
               event.preventDefault();
-              story.closeRecord(chapter);
+              leaveFeature(scene);
             }
           }}
         >
-          <ArrowLeft size={15} />
-          {story.returnPoint ? '보던 화면으로' : '플레이 장면으로'}
-        </a>
-        <span>
-          ORBITAL FALL / {archive ? 'FIELD NOTES' : 'DEVELOPMENT RECORD'}
-        </span>
-        <a
-          className="close-reader"
-          href={'/#step-' + (chapter || story.chapter)}
-          onClick={(event) => {
-            if (
-              event.button === 0 &&
-              !event.metaKey &&
-              !event.ctrlKey &&
-              !event.shiftKey &&
-              !event.altKey
-            ) {
-              event.preventDefault();
-              story.closeRecord(chapter);
-            }
-          }}
-          aria-label="기록창 닫기"
-        >
-          <X size={19} />
+          <ArrowLeft size={15} aria-hidden="true" />
+          {returnPoint?.path === '/'
+            ? '보던 장면으로'
+            : returnPoint
+              ? '게임 내용으로'
+              : '장면 탐색으로'}
         </a>
       </div>
       <div className="reader-content">{children}</div>
       <SiteFooter />
     </section>
-  );
-}
-export function BackHome() {
-  return (
-    <StoryLink className="solid-link" href="/#step-home">
-      플레이 과정으로 돌아가기 <ArrowUpRight size={16} />
-    </StoryLink>
   );
 }

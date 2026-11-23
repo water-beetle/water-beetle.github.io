@@ -13,7 +13,6 @@ import {
 } from 'lucide-react';
 import { Lightbox } from '@astryxdesign/core/Lightbox';
 import {
-  arrival,
   worldScene,
   worldScenes,
   worldShot,
@@ -272,9 +271,6 @@ export function WorldExplorer() {
       />
       <div className="world-shade" aria-hidden="true" />
       <div className="world-heading" key={scene.id}>
-        <p className="world-coordinate">
-          <span className="world-coordinate-dot" /> {scene.english}
-        </p>
         <h2 id="place-heading" tabIndex={-1}>
           {scene.title.split('\n').map((line, i) => (
             <span key={line}>
@@ -313,7 +309,7 @@ export function WorldExplorer() {
             </span>
           </>
         );
-        return target.to ? (
+        return (
           <PlaceLink
             key={target.id}
             id={target.id}
@@ -325,43 +321,20 @@ export function WorldExplorer() {
           >
             {body}
           </PlaceLink>
-        ) : (
-          <StoryLink
-            key={target.id}
-            id={target.id}
-            href={target.href!}
-            className={classes}
-            style={style}
-            tabIndex={ready ? 0 : -1}
-            aria-hidden={!ready}
-          >
-            {body}
-          </StoryLink>
         );
       })}
       <div className="world-caption" key={key}>
-        <p className="world-shot-name">
-          <span>{String(index + 1).padStart(2, '0')}</span> {shot.name}
-        </p>
+        <p className="world-shot-name">{shot.name}</p>
         <p>{shot.note}</p>
         {!hub && (
           <StoryLink
-            id="scene-record-link"
+            id="scene-feature-link"
             className="world-record"
-            href={scene.record}
+            href={scene.feature}
           >
-            {scene.recordLabel}
+            게임 내용 보기
             <ArrowUpRight size={14} />
           </StoryLink>
-        )}
-        {scene.id === 'home' && (
-          <PlaceLink
-            to={{ scene: 'computer', shot: 'desk' }}
-            className="world-record home-computer-link"
-          >
-            집 안 컴퓨터로
-            <ArrowRight size={14} />
-          </PlaceLink>
         )}
       </div>
       <div className="world-bottom">
@@ -414,13 +387,13 @@ export function WorldExplorer() {
         )}
         <button
           className="world-expand"
+          aria-haspopup="dialog"
           aria-label="실제 게임 사진 크게 보기"
           onClick={() => setOpen(true)}
         >
           <Expand size={17} />
         </button>
       </div>
-      <span className="world-source">ACTUAL GAME CAPTURE · 개발 중인 화면</span>
       <Lightbox
         isOpen={open}
         onOpenChange={setOpen}
