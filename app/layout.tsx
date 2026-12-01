@@ -8,6 +8,7 @@ import {
 } from '@/lib/site-integrations';
 import './globals.css';
 import './explorer.css';
+import './features.css';
 const description =
   '작은 행성에 떨어진 운석을 캐고, 집 옆 차고에서 첫 착륙선을 조립해 날리는 우주선 제작 게임.';
 export const metadata: Metadata = {

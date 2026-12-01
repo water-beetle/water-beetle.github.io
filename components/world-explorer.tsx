@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUpRight,
+  ChevronUp,
   Expand,
   MapPin,
   Plus,
@@ -303,9 +303,7 @@ export function WorldExplorer() {
             <span className="spot-leader" aria-hidden="true" />
             <span className="spot-copy">
               <strong>{target.label}</strong>
-              <span>
-                {target.hint} <ArrowUpRight size={12} />
-              </span>
+              <span>{target.hint}</span>
             </span>
           </>
         );
@@ -333,7 +331,7 @@ export function WorldExplorer() {
             href={scene.feature}
           >
             게임 내용 보기
-            <ArrowUpRight size={14} />
+            <ArrowRight size={14} aria-hidden="true" />
           </StoryLink>
         )}
       </div>
@@ -348,19 +346,19 @@ export function WorldExplorer() {
               }
               className="world-back"
             >
-              <ArrowLeft size={17} />
+              <ArrowLeft size={17} aria-hidden="true" />
               <span>{index > 0 ? '앞 장면' : '돌아가기'}</span>
             </PlaceLink>
           ) : (
             <span className="world-explore-hint">
-              <MapPin size={15} /> 이름을 눌러 탐색
+              <MapPin size={15} aria-hidden="true" /> 이름을 눌러 탐색
             </span>
           )}
           <span className="location-divider" />
           <details className="place-picker">
             <summary>
               {scene.name}
-              <span>⌃</span>
+              <ChevronUp size={14} aria-hidden="true" />
             </summary>
             <nav aria-label="장소 바로 가기">
               {worldScenes.map((s) => (
@@ -373,7 +371,6 @@ export function WorldExplorer() {
                   aria-current={s.id === scene.id ? 'location' : undefined}
                 >
                   {s.name}
-                  <ArrowUpRight size={13} />
                 </PlaceLink>
               ))}
             </nav>
@@ -382,7 +379,7 @@ export function WorldExplorer() {
         {next && (
           <PlaceLink to={next.to} className="world-next">
             <span>{next.label}</span>
-            <ArrowRight size={18} />
+            <ArrowRight size={18} aria-hidden="true" />
           </PlaceLink>
         )}
         <button
@@ -391,7 +388,7 @@ export function WorldExplorer() {
           aria-label="실제 게임 사진 크게 보기"
           onClick={() => setOpen(true)}
         >
-          <Expand size={17} />
+          <Expand size={17} aria-hidden="true" />
         </button>
       </div>
       <Lightbox

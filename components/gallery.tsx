@@ -33,7 +33,7 @@ export function Gallery({
               <AspectRatio ratio={16 / 9}>
                 <img
                   className="media-contain"
-                  src={item.thumbnail}
+                  src={index === 0 ? item.src : item.thumbnail}
                   alt={item.alt}
                   width={item.width}
                   height={item.height}

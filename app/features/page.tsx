@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ArrowUpRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { SiteShell } from '@/components/site-chrome';
 import { StoryLink } from '@/components/story-context';
 import { featureHref, features } from '@/lib/features';
@@ -15,22 +15,35 @@ export const metadata: Metadata = {
 export default function GameFeatures() {
   return (
     <SiteShell>
-      <div className="article-header">
+      <header className="feature-index-heading">
         <h1>게임 내용</h1>
-      </div>
-      <nav
-        className="feature-list game-feature-list"
-        aria-label="게임 내용 목록"
-      >
-        {features.map((feature) => (
-          <StoryLink key={feature.slug} href={featureHref(feature.slug)}>
-            <div>
-              <h2>{feature.title}</h2>
-              <p>{feature.summary}</p>
-            </div>
-            <ArrowUpRight size={18} aria-hidden="true" />
-          </StoryLink>
-        ))}
+      </header>
+      <nav className="game-feature-list" aria-label="게임 내용 목록">
+        <ul>
+          {features.map((feature, index) => {
+            const cover = feature.media[0];
+            return (
+              <li key={feature.slug}>
+                <StoryLink href={featureHref(feature.slug)}>
+                  <img
+                    className="feature-index-image"
+                    src={index === 0 ? cover.src : cover.thumbnail}
+                    alt=""
+                    width={cover.width}
+                    height={cover.height}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                  />
+                  <div className="feature-index-copy">
+                    <h2>{feature.title}</h2>
+                    <p>{feature.summary}</p>
+                  </div>
+                  <ChevronRight size={19} aria-hidden="true" />
+                </StoryLink>
+              </li>
+            );
+          })}
+        </ul>
       </nav>
     </SiteShell>
   );
